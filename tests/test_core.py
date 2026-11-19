@@ -1,3 +1,4 @@
+import sys
 import json
 import random
 
@@ -263,3 +264,21 @@ def test_update_check_can_be_disabled():
     from quizcaster import updates
     db.set_setting("check_updates", False)
     assert updates.check(force=True)["enabled"] is False
+
+
+# ---------------------------------------------------------------- packaged-app child processes
+def test_child_env_restores_library_path_when_frozen(monkeypatch):
+    from quizcaster import streamer
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/app/_internal")
+    monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", "/usr/lib/custom")
+    assert streamer.child_env()["LD_LIBRARY_PATH"] == "/usr/lib/custom"
+    monkeypatch.delenv("LD_LIBRARY_PATH_ORIG")
+    assert "LD_LIBRARY_PATH" not in streamer.child_env()
+
+
+def test_child_env_unchanged_when_not_frozen(monkeypatch):
+    from quizcaster import streamer
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/keep/me")
+    assert streamer.child_env()["LD_LIBRARY_PATH"] == "/keep/me"

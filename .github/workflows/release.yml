@@ -23,7 +23,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        # Build on the oldest supported Ubuntu so the package runs on older systems too.
+        os: [ubuntu-22.04, windows-latest]
     env:
       VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
     steps:

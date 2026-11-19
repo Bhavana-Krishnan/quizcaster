@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import os
 import shutil
+import sys
 import time
 from collections import deque
 
@@ -17,6 +19,19 @@ from . import config
 
 def ffmpeg_path() -> str | None:
     return shutil.which("ffmpeg")
+
+
+def child_env() -> dict:
+    """Environment for FFmpeg and Chromium. A packaged app points LD_LIBRARY_PATH at its own
+    bundled libraries, which the system programs then load by mistake. Restore the original."""
+    env = os.environ.copy()
+    if getattr(sys, "frozen", False):
+        original = env.pop("LD_LIBRARY_PATH_ORIG", None)
+        if original is not None:
+            env["LD_LIBRARY_PATH"] = original
+        else:
+            env.pop("LD_LIBRARY_PATH", None)
+    return env
 
 
 def build_ffmpeg_cmd(target: str, width: int, height: int) -> list[str]:
@@ -65,7 +80,10 @@ class Streamer:
         # Playwright's bundled Chromium first, then whatever Chrome or Edge is installed.
         for channel in (None, "chrome", "msedge"):
             try:
-                self._browser = await self._pw.chromium.launch(**({"channel": channel} if channel else {}))
+                opts = {"env": child_env()}
+                if channel:
+                    opts["channel"] = channel
+                self._browser = await self._pw.chromium.launch(**opts)
                 break
             except Exception as e:
                 last_error = e
@@ -106,7 +124,8 @@ class Streamer:
             raise RuntimeError("FFmpeg is not installed. See README → Install.")
         self._proc = await asyncio.create_subprocess_exec(
             *build_ffmpeg_cmd(self.target, self.width, self.height),
-            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE)
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE,
+            env=child_env())
 
     async def _pace(self) -> None:
         interval = 1 / config.CAPTURE_FPS

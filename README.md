@@ -5,6 +5,8 @@ quiz on your channel in **vertical 9:16 format**. Viewers answer A, B, C or D in
 live chat. The first correct answer wins the question, the app shouts out the
 winner on screen, and a live leaderboard tracks the scores.
 
+Also available as an agent skill: MCQ Quiz Writer on Agensi ( https://www.agensi.io/skills/mcq-quiz-writer)
+
 ![Preview strip: question, options, winner, leaderboard and final scene](docs/preview-strip.jpg)
 
 [![CI](https://github.com/Bhavana-Krishnan/quizcaster/actions/workflows/ci.yml/badge.svg)](https://github.com/Bhavana-Krishnan/quizcaster/actions/workflows/ci.yml)
